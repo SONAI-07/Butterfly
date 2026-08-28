@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  butterfly-backend:
+    build: .
+    container_name: butterfly-api
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://localhost:3306/Butterfly_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=
+
+
+      - JWT_SECRET=jwt-secret-key-must-be-at-least-32-characters-long
+      - JWT_EXPIRATION=86400000
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+      rabbitmq-broker:
+        condition: service_healthy
+    networks:
+      - butterfly-network
+
+  mysql-db:
+    image: mysql:8.0
+    container_name: butterfly-mysql
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_DATABASE=butterfly_db
+      - MYSQL_ROOT_PASSWORD=
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - butterfly-network
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  
+networks:
+  butterfly-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
